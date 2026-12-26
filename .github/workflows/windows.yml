@@ -1,0 +1,52 @@
+name: Compilar Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'source/**'
+      - 'assets/**'
+      - 'example_mods/**'
+      - 'Project.xml'
+      - '.github/workflows/windows.yml'
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.2.5
+
+      - name: Instalar librerias
+        run: |
+          haxelib --quiet install hxcpp 4.2.1
+          haxelib --quiet install lime 8.0.1
+          haxelib --quiet install openfl 9.2.1
+          haxelib --quiet --skip-dependencies install flixel 5.2.2
+          haxelib --quiet --skip-dependencies install flixel-addons 3.0.2
+          haxelib --quiet --skip-dependencies install flixel-ui 2.5.0
+          haxelib --quiet install hscript 2.5.0
+          haxelib --quiet --skip-dependencies install hxCodec 2.6.1
+          haxelib --quiet git linc_luajit https://github.com/nebulazorua/linc_luajit
+          haxelib --quiet git discord_rpc https://github.com/Aidan63/linc_discord-rpc
+          haxelib list
+
+      - name: Compilar
+        run: haxelib run lime build windows -release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PibbyApocalypse-Windows
+          path: export/release/windows/bin/
+          if-no-files-found: error
